@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:wght@600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --emerald-950: #071712;
+  --emerald-900: #0d241d;
+  --emerald-850: #123128;
+  --emerald-800: #173b31;
+  --champagne: #d8c39a;
+  --champagne-light: #f1dfb6;
+  --ivory: #f7f0e3;
+  --soft-ivory: #e7dcc8;
+  --muted: #cfc4ad;
+  --wine: #8f2f2d;
+  font-family: 'Poppins', sans-serif;
+  color: var(--ivory);
+  background: var(--emerald-950);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--emerald-950);
+  color: var(--ivory);
+  line-height: 1.6;
+}
+
+img {
+  width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+#root {
+  min-height: 100vh;
+}
