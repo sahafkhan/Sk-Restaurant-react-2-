@@ -7,64 +7,7 @@ const heroSlides = [
   '/images/interior3.jpg',
 ]
 
-const menuItems = [
-  {
-    name: 'Beef Wellington',
-    price: 42,
-    image: '/images/beef-wellington.jpg',
-    alt: 'Beef Wellington',
-    description: 'Tender beef wrapped in mushroom duxelles and golden pastry.',
-  },
-  {
-    name: 'Wagyu Ribeye',
-    price: 68,
-    image: '/images/steak.jpg',
-    alt: 'Wagyu Ribeye steak',
-    description: 'Rich, marbled steak seared perfectly and finished with herb butter.',
-  },
-  {
-    name: 'Lobster Thermidor',
-    price: 48,
-    image: '/images/lobster.jpg',
-    alt: 'Lobster Thermidor',
-    description: 'Fresh lobster baked with a creamy, elegant sauce.',
-  },
-  {
-    name: 'Seared Scallops',
-    price: 34,
-    image: '/images/scallops.jpg',
-    alt: 'Seared scallops',
-    description: 'Golden scallops served with citrus butter and microgreens.',
-  },
-  {
-    name: 'Herb-Crusted Rack of Lamb',
-    price: 39,
-    image: '/images/lamb.jpg',
-    alt: 'Rack of lamb',
-    description: 'Juicy lamb with rosemary crust and red wine reduction.',
-  },
-  {
-    name: 'Truffle Risotto',
-    price: 28,
-    image: '/images/risotto.jpg',
-    alt: 'Truffle risotto',
-    description: 'Creamy arborio rice with parmesan and black truffle aroma.',
-  },
-  {
-    name: 'Pan-Seared Salmon',
-    price: 32,
-    image: '/images/salmon.jpg',
-    alt: 'Pan-seared salmon',
-    description: 'Crispy salmon with lemon beurre blanc and seasonal vegetables.',
-  },
-  {
-    name: 'Crème Brûlée',
-    price: 13,
-    image: '/images/dessert.jpg',
-    alt: 'Crème brûlée dessert',
-    description: 'Classic vanilla custard with a crisp caramelized sugar top.',
-  },
-]
+const API_BASE_URL = import.meta.env.VITE_API_URL || ''
 
 const gallerySlides = [
   { image: '/images/beef-wellington.jpg', alt: 'Beef Wellington' },
@@ -76,6 +19,23 @@ const gallerySlides = [
 ]
 
 const navLinks = ['Home', 'Menu', 'Gallery', 'About', 'Contact']
+
+function getCartSessionId() {
+  const existingSessionId = window.localStorage.getItem('skRestaurantCartId')
+
+  if (existingSessionId) {
+    return existingSessionId
+  }
+
+  const newSessionId =
+    window.crypto?.randomUUID?.() || `cart-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  window.localStorage.setItem('skRestaurantCartId', newSessionId)
+  return newSessionId
+}
+
+function getItemKey(item) {
+  return item.menuItem || item._id || item.name
+}
 
 function Header() {
   const [isOpen, setIsOpen] = useState(false)
@@ -189,7 +149,7 @@ function SectionHeading({ eyebrow, title, children }) {
 function MenuCard({ item, onAdd }) {
   return (
     <article className="card menu-card h-100">
-      <img src={item.image} className="card-img-top" alt={item.alt} />
+      <img src={item.image} className="card-img-top" alt={item.alt || item.name} />
       <div className="card-body d-flex flex-column">
         <h3 className="card-title">{item.name}</h3>
         <p className="card-text">{item.description}</p>
@@ -204,7 +164,7 @@ function MenuCard({ item, onAdd }) {
   )
 }
 
-function Cart({ cart, onIncrease, onDecrease, onRemove, onClear }) {
+function Cart({ cart, onIncrease, onDecrease, onRemove, onClear, onCheckout, isSubmitting, message }) {
   const total = useMemo(
     () => cart.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [cart],
@@ -218,20 +178,20 @@ function Cart({ cart, onIncrease, onDecrease, onRemove, onClear }) {
           <p className="empty-cart">Your cart is empty.</p>
         ) : (
           cart.map((item) => (
-            <div className="cart-item" key={item.name}>
+            <div className="cart-item" key={getItemKey(item)}>
               <div className="cart-item-top">
                 <strong>{item.name}</strong>
                 <span>${item.price * item.quantity}</span>
               </div>
               <div className="cart-controls">
-                <button className="qty-btn" type="button" onClick={() => onDecrease(item.name)}>
+                <button className="qty-btn" type="button" onClick={() => onDecrease(getItemKey(item))}>
                   -
                 </button>
                 <span>{item.quantity}</span>
-                <button className="qty-btn" type="button" onClick={() => onIncrease(item.name)}>
+                <button className="qty-btn" type="button" onClick={() => onIncrease(getItemKey(item))}>
                   +
                 </button>
-                <button className="remove-btn" type="button" onClick={() => onRemove(item.name)}>
+                <button className="remove-btn" type="button" onClick={() => onRemove(getItemKey(item))}>
                   Remove
                 </button>
               </div>
@@ -246,47 +206,170 @@ function Cart({ cart, onIncrease, onDecrease, onRemove, onClear }) {
       <button className="clear-btn" type="button" onClick={onClear}>
         Clear Cart
       </button>
+      <button
+        className="checkout-btn"
+        type="button"
+        onClick={onCheckout}
+        disabled={cart.length === 0 || isSubmitting}
+      >
+        {isSubmitting ? 'Placing Order...' : 'Place Order'}
+      </button>
+      {message && <p className="cart-message">{message}</p>}
     </aside>
   )
 }
 
 function MenuSection() {
+  const [menuItems, setMenuItems] = useState([])
   const [cart, setCart] = useState([])
+  const [cartSessionId] = useState(getCartSessionId)
+  const [isLoadingMenu, setIsLoadingMenu] = useState(true)
+  const [menuError, setMenuError] = useState('')
+  const [cartMessage, setCartMessage] = useState('')
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
+
+  useEffect(() => {
+    async function loadMenu() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/menu`)
+
+        if (!response.ok) {
+          throw new Error('Menu request failed.')
+        }
+
+        const data = await response.json()
+        setMenuItems(data)
+      } catch {
+        setMenuError('Menu is unavailable. Please check that the backend server is running.')
+      } finally {
+        setIsLoadingMenu(false)
+      }
+    }
+
+    loadMenu()
+  }, [])
+
+  useEffect(() => {
+    async function loadCart() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/cart/${cartSessionId}`)
+
+        if (!response.ok) {
+          throw new Error('Cart request failed.')
+        }
+
+        const data = await response.json()
+        setCart(data.items || [])
+      } catch {
+        setCartMessage('Cart updates will save after the backend is connected.')
+      }
+    }
+
+    loadCart()
+  }, [cartSessionId])
+
+  const persistCart = async (nextCart) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/cart/${cartSessionId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ items: nextCart }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Cart update failed.')
+      }
+    } catch {
+      setCartMessage('Cart update could not be saved yet.')
+    }
+  }
+
+  const updateCart = (nextCart) => {
+    setCart(nextCart)
+    setCartMessage('')
+    persistCart(nextCart)
+  }
 
   const addToCart = (item) => {
-    setCart((currentCart) => {
-      const existingItem = currentCart.find((cartItem) => cartItem.name === item.name)
-
-      if (existingItem) {
-        return currentCart.map((cartItem) =>
-          cartItem.name === item.name
+    const existingItem = cart.find((cartItem) => getItemKey(cartItem) === item._id)
+    const nextCart = existingItem
+      ? cart.map((cartItem) =>
+          getItemKey(cartItem) === item._id
             ? { ...cartItem, quantity: cartItem.quantity + 1 }
             : cartItem,
         )
+      : [...cart, { menuItem: item._id, name: item.name, price: item.price, quantity: 1 }]
+
+    updateCart(nextCart)
+  }
+
+  const increaseQuantity = (key) => {
+    const nextCart = cart.map((item) =>
+      getItemKey(item) === key ? { ...item, quantity: item.quantity + 1 } : item,
+    )
+
+    updateCart(nextCart)
+  }
+
+  const decreaseQuantity = (key) => {
+    const nextCart = cart
+      .map((item) => (getItemKey(item) === key ? { ...item, quantity: item.quantity - 1 } : item))
+      .filter((item) => item.quantity > 0)
+
+    updateCart(nextCart)
+  }
+
+  const removeItem = (key) => {
+    updateCart(cart.filter((item) => getItemKey(item) !== key))
+  }
+
+  const clearCart = async () => {
+    setCart([])
+    setCartMessage('')
+
+    try {
+      await fetch(`${API_BASE_URL}/api/cart/${cartSessionId}`, {
+        method: 'DELETE',
+      })
+    } catch {
+      setCartMessage('Cart could not be cleared in the database yet.')
+    }
+  }
+
+  const placeOrder = async () => {
+    if (cart.length === 0) {
+      return
+    }
+
+    setIsSubmittingOrder(true)
+    setCartMessage('')
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/orders`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          customerName: 'Guest',
+          items: cart,
+          sessionId: cartSessionId,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error('Order request failed.')
       }
 
-      return [...currentCart, { name: item.name, price: item.price, quantity: 1 }]
-    })
-  }
-
-  const increaseQuantity = (name) => {
-    setCart((currentCart) =>
-      currentCart.map((item) =>
-        item.name === name ? { ...item, quantity: item.quantity + 1 } : item,
-      ),
-    )
-  }
-
-  const decreaseQuantity = (name) => {
-    setCart((currentCart) =>
-      currentCart
-        .map((item) => (item.name === name ? { ...item, quantity: item.quantity - 1 } : item))
-        .filter((item) => item.quantity > 0),
-    )
-  }
-
-  const removeItem = (name) => {
-    setCart((currentCart) => currentCart.filter((item) => item.name !== name))
+      setCart([])
+      setCartMessage('Order placed and saved to MongoDB.')
+    } catch {
+      setCartMessage('Order could not be placed. Please check the backend server.')
+    } finally {
+      setIsSubmittingOrder(false)
+    }
   }
 
   return (
@@ -299,11 +382,15 @@ function MenuSection() {
         <div className="row g-4 align-items-start">
           <div className="col-lg-8">
             <div className="row g-4">
-              {menuItems.map((item) => (
-                <div className="col-md-6" key={item.name}>
-                  <MenuCard item={item} onAdd={addToCart} />
-                </div>
-              ))}
+              {isLoadingMenu && <p className="menu-status">Loading menu from MongoDB...</p>}
+              {menuError && <p className="menu-status error">{menuError}</p>}
+              {!isLoadingMenu &&
+                !menuError &&
+                menuItems.map((item) => (
+                  <div className="col-md-6" key={item._id}>
+                    <MenuCard item={item} onAdd={addToCart} />
+                  </div>
+                ))}
             </div>
           </div>
           <div className="col-lg-4">
@@ -312,7 +399,10 @@ function MenuSection() {
               onIncrease={increaseQuantity}
               onDecrease={decreaseQuantity}
               onRemove={removeItem}
-              onClear={() => setCart([])}
+              onClear={clearCart}
+              onCheckout={placeOrder}
+              isSubmitting={isSubmittingOrder}
+              message={cartMessage}
             />
           </div>
         </div>

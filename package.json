@@ -5,12 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node server/server.js",
+    "server:dev": "node --watch server/server.js",
+    "seed": "node server/seed/menuSeed.js",
     "build": "vite build",
     "lint": "eslint .",
+    "start": "node server/server.js",
     "preview": "vite preview"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "mongoose": "^9.8.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },

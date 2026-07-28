@@ -1,16 +1,65 @@
-# React + Vite
+# SK Restaurant React + MongoDB Backend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Restaurant web application with a React/Vite frontend and a Node.js, Express, and MongoDB backend.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Install dependencies:
 
-## React Compiler
+```bash
+npm install
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+2. Create `.env` from `.env.example` and add your MongoDB Atlas connection string:
 
-## Expanding the ESLint configuration
+```bash
+MONGO_URI=mongodb+srv://YOUR_USERNAME:YOUR_PASSWORD@YOUR_CLUSTER.mongodb.net/sk-restaurant
+MONGO_DB_NAME=sk-restaurant
+PORT=5001
+CLIENT_URL=http://localhost:5173
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+3. Seed the MongoDB menu collection:
+
+```bash
+npm run seed
+```
+
+4. Start the backend:
+
+```bash
+npm run server:dev
+```
+
+5. In another terminal, start the React frontend:
+
+```bash
+npm run dev
+```
+
+## API Routes
+
+```txt
+GET    /api/menu
+POST   /api/menu
+PUT    /api/menu/:id
+DELETE /api/menu/:id
+
+GET    /api/cart/:sessionId
+PUT    /api/cart/:sessionId
+DELETE /api/cart/:sessionId
+
+GET    /api/orders
+POST   /api/orders
+PUT    /api/orders/:id
+DELETE /api/orders/:id
+```
+
+## Demo Checklist
+
+Show the React app beside MongoDB Atlas:
+
+- Load menu items from the `menuitems` collection.
+- Add, increase, decrease, remove, and clear cart items to show `carts` updates.
+- Place an order to show a new document in `orders`.
+- Use the menu API routes to create, update, and delete a menu item for CRUD proof.

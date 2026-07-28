@@ -279,6 +279,7 @@ h1 {
 
 .add-btn,
 .clear-btn,
+.checkout-btn,
 .qty-btn,
 .remove-btn {
   border: 0;
@@ -357,6 +358,16 @@ h1 {
   font-size: 1.2rem;
 }
 
+.menu-status {
+  color: var(--muted);
+  margin: 0;
+}
+
+.menu-status.error,
+.cart-message {
+  color: var(--champagne-light);
+}
+
 .clear-btn {
   width: 100%;
   padding: 12px;
@@ -369,6 +380,29 @@ h1 {
 .clear-btn:hover {
   background: var(--champagne);
   color: var(--emerald-950);
+}
+
+.checkout-btn {
+  width: 100%;
+  padding: 12px;
+  margin-top: 12px;
+  background: var(--champagne);
+  color: var(--emerald-950);
+  font-weight: 700;
+}
+
+.checkout-btn:hover:not(:disabled) {
+  background: var(--champagne-light);
+}
+
+.checkout-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cart-message {
+  font-size: 0.9rem;
+  margin: 12px 0 0;
 }
 
 .slider {
